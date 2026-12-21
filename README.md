@@ -68,7 +68,7 @@ Recurrent models remove the fixed window $K$ by maintaining a summary vector (hi
 - **Vanilla `RNNCell`:** concatenates current token embedding $e_t = E[x_t] \in \mathbb{R}^{C}$ and previous state $h_{t-1} \in \mathbb{R}^{C_2}$:
 
 ```math
-h_t = \tanh\!\big(W_{xh} [e_t; h_{t-1}] + b_h\big)
+h_t = \tanh\big(W_{xh} [e_t; h_{t-1}] + b_h\big)
 ```
 
 - **Gated Recurrent Unit (`GRUCell`):** avoids vanishing gradients over longer names by computing a **reset gate** $r_t \in (0, 1)^{C_2}$ (how much of $h_{t-1}$ to forget when proposing a candidate) and an **update gate** $u_t \in (0, 1)^{C_2}$ (how much to blend the new candidate $\tilde{h}_t$ vs. keep $h_{t-1}$):
@@ -78,7 +78,7 @@ r_t = \sigma(W_r [e_t; h_{t-1}] + b_r), \qquad u_t = \sigma(W_u [e_t; h_{t-1}] +
 ```
 
 ```math
-\tilde{h}_t = \tanh\!\big(W_h [e_t; (r_t \odot h_{t-1})] + b_h\big)
+\tilde{h}_t = \tanh\big(W_h [e_t; (r_t \odot h_{t-1})] + b_h\big)
 ```
 
 ```math
@@ -101,7 +101,7 @@ For example, if token+position vectors at $t=1, 2$ are $[0.1, 0.2]$ and $[0.5, -
 - **`Transformer` (`CausalSelfAttention` + `Block`):** replaces that fixed $1/t$ weight with **data-dependent** attention weights computed from queries $Q$, keys $K$, and values $V$. For input $X \in \mathbb{R}^{B \times T \times C}$, `self.c_attn(X)` projects to $Q, K, V \in \mathbb{R}^{B \times H \times T \times d_h}$:
 
 ```math
-\text{Attn}(Q, K, V) = \text{softmax}\!\left(\frac{QK^\top}{\sqrt{d_h}} + M_{\text{causal}}\right) V, \qquad M_{ij} = \begin{cases} 0 & i \ge j \\ -\infty & i < j \end{cases}
+\text{Attn}(Q, K, V) = \text{softmax}\left(\frac{QK^\top}{\sqrt{d_h}} + M_{\text{causal}}\right) V, \qquad M_{ij} = \begin{cases} 0 & i \ge j \\ -\infty & i < j \end{cases}
 ```
 
 Adding $-\infty$ above the diagonal forces $\text{softmax}(-\infty) = 0$, so character $t$ cannot peek at future characters $> t$. Each `Block` applies Pre-LayerNorm and residual connections with `NewGELU`:
