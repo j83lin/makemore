@@ -31,7 +31,7 @@ Current implementation follows a few key papers:
 Given a word encoded as $`x_1, \dots, x_T`$, `makemore` models the joint probability of the sequence as a product of conditional next-character probabilities:
 
 ```math
-P(x_1, \dots, x_T) = \prod_{t=1}^{T} P(x_t \mid x_{<t})
+P(x_1, \dots, x_T) = \prod_{t=1}^{T} P(x_t \mid x_{\lt t})
 ```
 
 At each position $`t`$, the model outputs unnormalized log-scores (logits) $`z_t \in \mathbb{R}^{|V|}`$ and converts them to a probability distribution via softmax:
@@ -74,7 +74,7 @@ h^{(0)}_t = \big[\, e_t^{(0)} \,;\, e_t^{(1)} \,;\, \dots \,;\, e_t^{(K-1)} \,\b
 h^{(1)}_t = \tanh(W_1 h^{(0)}_t + b_1) \in \mathbb{R}^{C_2}, \qquad z_t = W_2 h^{(1)}_t + b_2 \in \mathbb{R}^{|V|}
 ```
 
-**Example in `MLP.forward` (`n_embd = 2`, `block_size = 2`):** With $`E[\text{'<START>'}] = [0.1, 0.2]`$ and $`E[\text{'e'}] = [0.5, -0.3]`$, at $`t=2`$ (`['e', '<START>']`) the concatenated input is $`h^{(0)}_2 = [0.5, -0.3, 0.1, 0.2]^\top \in \mathbb{R}^4`$. If the first row of $`W_1`$ is $`[1, 1, 0, 0]`$ and $`b_1 = 0`$, the first hidden unit is $`\tanh(0.5 - 0.3) = \tanh(0.2) \approx 0.197`$.
+**Example in `MLP.forward` (`n_embd = 2`, `block_size = 2`):** With $`E[\langle\text{START}\rangle] = [0.1, 0.2]`$ and $`E[\text{'e'}] = [0.5, -0.3]`$, at $`t=2`$ (`['e', '<START>']`) the concatenated input is $`h^{(0)}_2 = [0.5, -0.3, 0.1, 0.2]^\top \in \mathbb{R}^4`$. If the first row of $`W_1`$ is $`[1, 1, 0, 0]`$ and $`b_1 = 0`$, the first hidden unit is $`\tanh(0.5 - 0.3) = \tanh(0.2) \approx 0.197`$.
 
 #### 4. Recurrent Models (`RNN` & `GRUCell`)
 Recurrent models remove the fixed window $`K`$ by maintaining a summary vector (hidden state) $`h_t \in \mathbb{R}^{C_2}`$ that is updated one character at a time for $`t = 1, \dots, T`$:
@@ -115,10 +115,10 @@ For example, if token+position vectors at $`t=1, 2`$ are $`[0.1, 0.2]`$ and $`[0
 - **`Transformer` (`CausalSelfAttention` + `Block`):** replaces that fixed $`1/t`$ weight with **data-dependent** attention weights computed from queries $`Q`$, keys $`K`$, and values $`V`$. For input $`X \in \mathbb{R}^{B \times T \times C}`$, `self.c_attn(X)` projects to $`Q, K, V \in \mathbb{R}^{B \times H \times T \times d_h}`$:
 
 ```math
-\text{Attn}(Q, K, V) = \text{softmax}\left(\frac{QK^\top}{\sqrt{d_h}} + M_{\text{causal}}\right) V, \qquad M_{ij} = \begin{cases} 0 & i \ge j \\ -\infty & i < j \end{cases}
+\text{Attn}(Q, K, V) = \text{softmax}\left(\frac{QK^\top}{\sqrt{d_h}} + M_{\text{causal}}\right) V, \qquad M_{ij} = \begin{cases} 0 & i \ge j \\ -\infty & i \lt j \end{cases}
 ```
 
-Adding $`-\infty`$ above the diagonal forces $`\text{softmax}(-\infty) = 0`$, so character $`t`$ cannot peek at future characters $`> t`$. Each `Block` applies Pre-LayerNorm and residual connections with `NewGELU`:
+Adding $`-\infty`$ above the diagonal forces $`\text{softmax}(-\infty) = 0`$, so character $`t`$ cannot peek at future characters $`\gt t`$. Each `Block` applies Pre-LayerNorm and residual connections with `NewGELU`:
 
 ```math
 X' = X + \text{MHA}(\text{LN}_1(X)), \qquad X'' = X' + W_2\,\text{GELU}(W_1\,\text{LN}_2(X') + b_1) + b_2
